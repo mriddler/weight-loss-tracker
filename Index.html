@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cut90 • 90-Day Fitness & Nutrition Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#F8FAFC',
+            card: '#FFFFFF',
+            borderSubtle: '#E2E8F0',
+            inkPrimary: '#0F172A',
+            inkSecondary: '#475569',
+            emeraldAccent: '#10B981',
+            royalAccent: '#2563EB',
+            amberAccent: '#F59E0B',
+            roseAccent: '#E11D48',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    .tab-active {
+      background-color: #0F172A;
+      color: #FFFFFF;
+    }
+    .progress-bar-fill {
+      transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    /* Toast animation */
+    @keyframes slideUp {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-enter {
+      animation: slideUp 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation & Date Controller -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- Brand & Day Pill -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-sm shadow-xs">
+              90D
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">Plan B Tracker</h1>
+                <span id="dayBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Day 1 of 90
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 flex items-center gap-2">
+                <span>Dec 14, 2026 – Mar 13, 2027</span>
+                <span>•</span>
+                <span id="saveStatus" class="text-emerald-600 font-medium inline-flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Saved to browser
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Mobile Settings Button -->
+          <button onclick="openSettingsModal()" class="md:hidden p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50" title="Settings & Backup">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </button>
+        </div>
+
+        <!-- Date Navigation & Backup Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button onclick="shiftDate(-1)" id="prevDayBtn" class="p-1.5 rounded-lg hover:bg-white text-slate-700 disabled:opacity-40 transition" title="Previous Day">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <input type="date" id="datePicker" onchange="selectDateFromPicker(this.value)" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-800 px-2 py-1 focus:outline-none cursor-pointer" />
+            <button onclick="shiftDate(1)" id="nextDayBtn" class="p-1.5 rounded-lg hover:bg-white text-slate-700 disabled:opacity-40 transition" title="Next Day">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <button onclick="jumpToToday()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+            Today
+          </button>
+
+          <button onclick="exportJSON()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition" title="Download JSON Backup">
+            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Export
+          </button>
+
+          <label class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer" title="Restore JSON Backup">
+            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            Import
+            <input type="file" id="importFileInput" accept=".json" onchange="importJSON(event)" class="hidden" />
+          </label>
+
+          <button onclick="openSettingsModal()" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+            Targets & Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- 1. TOP KPI SUMMARY STRIP -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Calories Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Calories Remaining</p>
+            <div class="mt-1 flex items-baseline gap-2">
+              <span id="kpiCalRemaining" class="text-2xl font-extrabold text-slate-900">1,700</span>
+              <span class="text-xs font-medium text-slate-500">kcal left</span>
+            </div>
+          </div>
+          <span id="kpiCalBadge" class="px-2 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700">0 / 1,700</span>
+        </div>
+        <div class="mt-4">
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="kpiCalBar" class="h-full bg-emerald-500 rounded-full progress-bar-fill" style="width: 0%"></div>
+          </div>
+          <div class="mt-2 flex justify-between text-xs text-slate-500">
+            <span id="kpiCalEaten">Eaten: 0 kcal</span>
+            <span id="kpiCalBurned" class="text-blue-600 font-medium">Exercise: +0 kcal</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Macros Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Daily Macros</p>
+        <div class="mt-2.5 space-y-2.5">
+          <!-- Protein -->
+          <div>
+            <div class="flex justify-between text-xs font-medium mb-1">
+              <span class="text-slate-700 font-semibold">Protein</span>
+              <span id="kpiProteinText" class="text-blue-600 font-semibold">0 / 175g</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div id="kpiProteinBar" class="h-full bg-blue-600 rounded-full progress-bar-fill" style="width: 0%"></div>
+            </div>
+          </div>
+          <!-- Carbs -->
+          <div>
+            <div class="flex justify-between text-xs font-medium mb-1">
+              <span class="text-slate-700 font-semibold">Carbs</span>
+              <span id="kpiCarbsText" class="text-amber-600 font-semibold">0 / 135g</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div id="kpiCarbsBar" class="h-full bg-amber-500 rounded-full progress-bar-fill" style="width: 0%"></div>
+            </div>
+          </div>
+          <!-- Fats -->
+          <div>
+            <div class="flex justify-between text-xs font-medium mb-1">
+              <span class="text-slate-700 font-semibold">Fats</span>
+              <span id="kpiFatsText" class="text-rose-600 font-semibold">0 / 55g</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div id="kpiFatsBar" class="h-full bg-rose-500 rounded-full progress-bar-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Weight vs Planned Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Weight vs. Plan</p>
+            <div class="mt-1 flex items-baseline gap-2">
+              <span id="kpiCurrentWeight" class="text-2xl font-extrabold text-slate-900">101.0</span>
+              <span class="text-xs font-medium text-slate-500">kg latest</span>
+            </div>
+          </div>
+          <span id="kpiWeightDeltaBadge" class="px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">On Plan</span>
+        </div>
+        <div class="mt-3 pt-3 border-t border-slate-100 space-y-1 text-xs">
+          <div class="flex justify-between">
+            <span class="text-slate-500">Planned for <span id="kpiSelectedDateShort">Dec 14</span>:</span>
+            <span id="kpiPlannedWeight" class="font-semibold text-slate-800">101.0 kg</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Total lost so far:</span>
+            <span id="kpiTotalLost" class="font-semibold text-emerald-600">0.0 kg / 16.0 kg</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Adherence & Habits Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">90-Day Adherence</p>
+            <div class="mt-1 flex items-baseline gap-2">
+              <span id="kpiAdherencePct" class="text-2xl font-extrabold text-slate-900">0%</span>
+              <span class="text-xs font-medium text-slate-500">consistency</span>
+            </div>
+          </div>
+          <span id="kpiWeeklyWorkoutsBadge" class="px-2 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700">0/5 Workouts</span>
+        </div>
+        <div class="mt-3 pt-3 border-t border-slate-100 space-y-1 text-xs">
+          <div class="flex justify-between">
+            <span class="text-slate-500">Days logged:</span>
+            <span id="kpiDaysLogged" class="font-semibold text-slate-800">0 / 90 days</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Today's routine score:</span>
+            <span id="kpiTodayHabits" class="font-semibold text-slate-800">0 / 3 habits</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. MAIN WORKSPACE: DAILY NUTRITION + MOVEMENT & HABITS -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left Column (7 cols): Nutrition Logger & Meal List -->
+      <div class="lg:col-span-7 space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-slate-100">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Daily Nutrition Log</h2>
+              <p class="text-xs text-slate-500">Log meals for <span id="nutritionDateLabel" class="font-semibold text-slate-700">Mon, Dec 14</span> • Target: <span id="nutritionTargetInline">1,700 kcal (175P / 135C / 55F)</span></p>
+            </div>
+            <button onclick="clearDayMeals()" class="self-start sm:self-auto text-xs font-medium text-slate-400 hover:text-rose-600 transition">
+              Clear Day
+            </button>
+          </div>
+
+          <!-- 1-Tap Plan B Quick Presets -->
+          <div class="mt-4">
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">1-Tap Plan B Meal Presets</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button onclick="addPresetMeal('Breakfast', 'Eggs & Sourdough Breakfast', 450, 45, 30, 16)" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition group">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-bold text-slate-800 group-hover:text-blue-700">+ Eggs & Sourdough</span>
+                  <span class="text-xs font-semibold text-slate-500">450 kcal</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">45g P • 30g C • 16g F (Breakfast)</p>
+              </button>
+
+              <button onclick="addPresetMeal('Lunch', 'Chicken, Rice & Salad', 550, 50, 48, 14)" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition group">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-bold text-slate-800 group-hover:text-blue-700">+ Chicken, Rice & Salad</span>
+                  <span class="text-xs font-semibold text-slate-500">550 kcal</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">50g P • 48g C • 14g F (Lunch)</p>
+              </button>
+
+              <button onclick="addPresetMeal('Afternoon Anchor', 'Whey Shake & Apple', 210, 26, 22, 2)" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition group">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-bold text-slate-800 group-hover:text-blue-700">+ Whey Shake & Apple</span>
+                  <span class="text-xs font-semibold text-slate-500">210 kcal</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">26g P • 22g C • 2g F (4:30 PM Anchor)</p>
+              </button>
+
+              <button onclick="addPresetMeal('Dinner', 'Grilled Fish, Veggies & Potato', 490, 54, 32, 15)" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition group">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-bold text-slate-800 group-hover:text-blue-700">+ Grilled Fish & Veggies</span>
+                  <span class="text-xs font-semibold text-slate-500">490 kcal</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">54g P • 32g C • 15g F (7:30 PM Dinner)</p>
+              </button>
+            </div>
+          </div>
+
+          <!-- Custom Food / Meal Form -->
+          <form id="mealForm" onsubmit="handleAddMeal(event)" class="mt-4 pt-4 border-t border-slate-100">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div class="sm:col-span-4">
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Meal Window</label>
+                <select id="mealWindow" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-none">
+                  <option value="Breakfast">Breakfast (7–8:30 AM)</option>
+                  <option value="Lunch">Lunch (12:30–2 PM)</option>
+                  <option value="Afternoon Anchor">Afternoon Anchor (4:30 PM)</option>
+                  <option value="Dinner">Dinner (7–8 PM)</option>
+                  <option value="Snack">Other / Snack</option>
+                </select>
+              </div>
+              <div class="sm:col-span-8">
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Food / Meal Description</label>
+                <input type="text" id="mealName" required placeholder="e.g., 200g Greek yogurt + berries" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-none" />
+              </div>
+
+              <div class="col-span-6 sm:col-span-3">
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Calories (kcal)</label>
+                <input type="number" id="mealCalories" required min="0" max="5000" step="1" placeholder="350" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none" />
+              </div>
+              <div class="col-span-6 sm:col-span-3">
+                <label class="block text-[11px] font-semibold text-blue-600 mb-1">Protein (g)</label>
+                <input type="number" id="mealProtein" required min="0" max="500" step="0.5" placeholder="35" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none" />
+              </div>
+              <div class="col-span-6 sm:col-span-3">
+                <label class="block text-[11px] font-semibold text-amber-600 mb-1">Carbs (g)</label>
+                <input type="number" id="mealCarbs" required min="0" max="500" step="0.5" placeholder="25" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:border-amber-500 focus:outline-none" />
+              </div>
+              <div class="col-span-6 sm:col-span-3">
+                <label class="block text-[11px] font-semibold text-rose-600 mb-1">Fats (g)</label>
+                <input type="number" id="mealFats" required min="0" max="300" step="0.5" placeholder="10" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:border-rose-500 focus:outline-none" />
+              </div>
+            </div>
+            <div class="mt-3 flex justify-end">
+              <button type="submit" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition">
+                + Add Meal Entry
+              </button>
+            </div>
+          </form>
+
+          <!-- Logged Meals List -->
+          <div class="mt-5">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Logged Entries Today</h3>
+              <span id="mealCountLabel" class="text-xs text-slate-400">0 items</span>
+            </div>
+            <div id="mealListContainer" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-slate-50/40">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column (5 cols): Weight, Sports/Workouts, Steps, Hydration & Sleep Habits -->
+      <div class="lg:col-span-5 space-y-6">
+
+        <!-- Morning Weight Check-in Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Weight Check-In</h2>
+              <p class="text-xs text-slate-500">Log fasted morning weight (kg)</p>
+            </div>
+            <span id="plannedWeightPill" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">
+              Target: 101.0 kg
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <input type="number" id="weightInput" step="0.1" min="40" max="250" placeholder="e.g., 100.6" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:bg-white focus:border-emerald-500 focus:outline-none" />
+              <span class="absolute right-3.5 top-2.5 text-xs font-semibold text-slate-400">kg</span>
+            </div>
+            <button onclick="saveWeightForSelectedDate()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              Save Weight
+            </button>
+            <button onclick="clearWeightForSelectedDate()" id="clearWeightBtn" class="hidden px-3 py-2.5 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600 text-xs font-semibold transition" title="Remove weight for this date">
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <!-- Sports & Workouts Logger -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Sports & Workouts</h2>
+              <p class="text-xs text-slate-500">Plan B Goal: 3 Strength + 2 Cardio / week</p>
+            </div>
+            <span id="weeklyWorkoutSummary" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700">
+              0 Strength • 0 Cardio
+            </span>
+          </div>
+
+          <!-- Quick Workout Chips -->
+          <div class="flex flex-wrap gap-1.5 mb-3">
+            <button type="button" onclick="quickFillWorkout('Upper Body Strength', 'Strength', 45, 240)" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 transition">+ Upper Body</button>
+            <button type="button" onclick="quickFillWorkout('Lower Body Strength', 'Strength', 45, 280)" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 transition">+ Lower Body</button>
+            <button type="button" onclick="quickFillWorkout('Full Body Strength', 'Strength', 50, 290)" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 transition">+ Full Body</button>
+            <button type="button" onclick="quickFillWorkout('Zone 2 Cardio', 'Cardio', 30, 250)" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 transition">+ Zone 2 Cardio</button>
+            <button type="button" onclick="quickFillWorkout('Brisk Outdoor Walk', 'Cardio', 35, 180)" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 transition">+ Brisk Walk</button>
+          </div>
+
+          <form onsubmit="handleAddWorkout(event)" class="grid grid-cols-12 gap-2">
+            <input type="text" id="workoutName" required placeholder="Activity name" class="col-span-5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium focus:bg-white focus:border-blue-500 focus:outline-none" />
+            <select id="workoutType" class="col-span-3 rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-xs font-medium focus:bg-white focus:border-blue-500 focus:outline-none">
+              <option value="Strength">Strength</option>
+              <option value="Cardio">Cardio</option>
+              <option value="Sport">Sport</option>
+            </select>
+            <input type="number" id="workoutMins" required min="5" max="300" placeholder="Min" class="col-span-2 rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-xs font-semibold text-center focus:bg-white focus:border-blue-500 focus:outline-none" />
+            <input type="number" id="workoutKcal" required min="0" max="2500" placeholder="kcal" class="col-span-2 rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-xs font-semibold text-center focus:bg-white focus:border-blue-500 focus:outline-none" />
+            <button type="submit" class="col-span-12 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              Log Activity
+            </button>
+          </form>
+
+          <div id="workoutListContainer" class="mt-3 space-y-1.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Steps & Hydration Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+          <!-- Steps -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Daily Steps</span>
+              <span id="stepsLabel" class="text-xs font-bold text-slate-900">0 / 10,000</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-2.5">
+              <div id="stepsBar" class="h-full bg-emerald-500 rounded-full progress-bar-fill" style="width: 0%"></div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input type="number" id="stepsInput" min="0" max="100000" step="100" onchange="setSteps(this.value)" placeholder="Steps" class="w-24 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:bg-white focus:outline-none" />
+              <button type="button" onclick="incrementSteps(1000)" class="flex-1 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">+1k</button>
+              <button type="button" onclick="incrementSteps(2500)" class="flex-1 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">+2.5k</button>
+              <button type="button" onclick="incrementSteps(5000)" class="flex-1 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">+5k</button>
+            </div>
+          </div>
+
+          <hr class="border-slate-100" />
+
+          <!-- Hydration -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Hydration</span>
+              <span id="waterLabel" class="text-xs font-bold text-blue-600">0 / 3,200 ml</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-2.5">
+              <div id="waterBar" class="h-full bg-blue-500 rounded-full progress-bar-fill" style="width: 0%"></div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="incrementWater(250)" class="flex-1 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition">+250 ml</button>
+              <button type="button" onclick="incrementWater(500)" class="flex-1 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition">+500 ml</button>
+              <button type="button" onclick="incrementWater(750)" class="flex-1 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition">+750 ml</button>
+              <button type="button" onclick="resetWater()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 text-xs font-semibold" title="Reset water">↺</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sleep & Plan B Routine Checkboxes -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Sleep & Evening Routine</h2>
+              <p class="text-xs text-slate-500">Protects recovery & prevents late cravings</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input type="number" id="sleepHoursInput" step="0.5" min="0" max="16" placeholder="7.5" onchange="saveSleepHours(this.value)" class="w-16 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-center text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-none" />
+              <span class="text-xs font-semibold text-slate-500">hrs</span>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 mt-3">
+            <label class="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+              <input type="checkbox" id="habitWorkCutoff" onchange="toggleHabit('workCutoff', this.checked)" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300" />
+              <div class="flex-1">
+                <span class="text-xs font-semibold text-slate-800 block">Stopped work by 9:00 PM</span>
+                <span class="text-[11px] text-slate-500">2-hour screen & stress buffer before sleep</span>
+              </div>
+            </label>
+
+            <label class="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+              <input type="checkbox" id="habitSleep11" onchange="toggleHabit('sleep11', this.checked)" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300" />
+              <div class="flex-1">
+                <span class="text-xs font-semibold text-slate-800 block">Asleep by 11:00 PM</span>
+                <span class="text-[11px] text-slate-500">Consistent circadian anchor</span>
+              </div>
+            </label>
+
+            <label class="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+              <input type="checkbox" id="habitNoNapCaffeine" onchange="toggleHabit('noNapCaffeine', this.checked)" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300" />
+              <div class="flex-1">
+                <span class="text-xs font-semibold text-slate-800 block">No 6:00 PM nap & no caffeine after 2:00 PM</span>
+                <span class="text-[11px] text-slate-500">Keeps sleep drive strong for 11:00 PM</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 3. ANALYTICS: 90-DAY WEIGHT TRAJECTORY & 14-DAY TRENDS -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Chart 1: 90-Day Weight vs Planned Curve -->
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">90-Day Weight Trajectory (Actual vs. Realistic Plan)</h2>
+            <p class="text-xs text-slate-500">Faster drop in Weeks 1–2 (-3.7 kg), steady ~1.13 kg/wk curve to 85.0 kg</p>
+          </div>
+          <div class="flex items-center gap-4 text-xs font-medium">
+            <span class="flex items-center gap-1.5 text-slate-600">
+              <span class="w-3 h-0.5 bg-slate-400 border-t border-dashed border-slate-500"></span> Planned
+            </span>
+            <span class="flex items-center gap-1.5 text-emerald-700 font-semibold">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Logged
+            </span>
+          </div>
+        </div>
+        <div id="weightChartWrapper" class="relative w-full h-64 select-none">
+          <!-- Responsive SVG rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Chart 2: 14-Day Rolling Adherence -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">14-Day Rolling Trend</h2>
+              <p id="trendChartSubtitle" class="text-xs text-slate-500">Daily logged calories vs. target</p>
+            </div>
+            <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+              <button onclick="switchTrendMetric('calories')" id="trendBtnCalories" class="px-2.5 py-1 rounded-lg tab-active transition">Kcal</button>
+              <button onclick="switchTrendMetric('protein')" id="trendBtnProtein" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">Protein</button>
+              <button onclick="switchTrendMetric('steps')" id="trendBtnSteps" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">Steps</button>
+              <button onclick="switchTrendMetric('sleep')" id="trendBtnSleep" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">Sleep</button>
+            </div>
+          </div>
+          <div id="trendChartWrapper" class="relative w-full h-64 select-none">
+            <!-- Responsive SVG rendered by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. WEEKLY WEIGHT SUMMARY TABLE & 90-DAY CALENDAR HEATMAP -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- 90-Day Heatmap -->
+      <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">90-Day Consistency Map</h2>
+            <p class="text-xs text-slate-500">Click any day square to inspect or edit that day's log</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-600">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span> On Target</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-amber-400"></span> Over Kcal</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-blue-400"></span> Partial</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-slate-100 border border-slate-200"></span> Empty</span>
+          </div>
+        </div>
+        <div id="heatmapGrid" class="grid grid-cols-10 sm:grid-cols-15 gap-1.5">
+          <!-- 90 day tiles generated via JS -->
+        </div>
+      </div>
+
+      <!-- Weekly Weight Milestones Table -->
+      <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs flex flex-col">
+        <div class="mb-3">
+          <h2 class="text-base font-bold text-slate-900">Weekly Weight Averages vs. Plan</h2>
+          <p class="text-xs text-slate-500">Weekly averages smooth out daily water fluctuations</p>
+        </div>
+        <div class="overflow-y-auto max-h-72 border border-slate-200 rounded-xl">
+          <table class="min-w-full divide-y divide-slate-200 text-xs">
+            <thead class="bg-slate-50 sticky top-0">
+              <tr>
+                <th class="px-3 py-2.5 text-left font-bold text-slate-600">Week</th>
+                <th class="px-3 py-2.5 text-left font-bold text-slate-600">Dates</th>
+                <th class="px-3 py-2.5 text-right font-bold text-slate-600">Planned</th>
+                <th class="px-3 py-2.5 text-right font-bold text-slate-600">Weekly Avg</th>
+                <th class="px-3 py-2.5 text-right font-bold text-slate-600">Variance</th>
+              </tr>
+            </thead>
+            <tbody id="weeklySummaryBody" class="divide-y divide-slate-100 bg-white">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Settings & Backup Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 shadow-xl space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Plan B Targets & Data Backup</h3>
+          <p class="text-xs text-slate-500">Customize daily goals or manage your local browser storage</p>
+        </div>
+        <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">✕</button>
+      </div>
+
+      <form id="settingsForm" onsubmit="saveSettings(event)" class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Start Weight (kg)</label>
+            <input type="number" step="0.1" id="setStartWeight" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Target Weight (kg)</label>
+            <input type="number" step="0.1" id="setTargetWeight" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Daily Calories (kcal)</label>
+            <input type="number" step="10" id="setCalories" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Daily Protein (g)</label>
+            <input type="number" step="1" id="setProtein" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Daily Carbs (g)</label>
+            <input type="number" step="1" id="setCarbs" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Daily Fats (g)</label>
+            <input type="number" step="1" id="setFats" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Daily Steps Target</label>
+            <input type="number" step="500" id="setSteps" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Hydration Target (ml)</label>
+            <input type="number" step="100" id="setWater" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold" />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Save Targets</button>
+        </div>
+      </form>
+
+      <div class="border-t border-slate-200 pt-4 space-y-3">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Backup & Testing Tools</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="exportJSON()" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+            ↓ Export JSON Backup
+          </button>
+          <label class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+            ↑ Import JSON Backup
+            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="loadSampleDemoData()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold">
+            Load 14-Day Demo Data
+          </button>
+          <button type="button" onclick="resetAllData()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">
+            Reset Everything
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-blocking Toast Notification -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    /**
+     * Cut90 • 90-Day Fitness & Nutrition Dashboard (Plan B)
+     * Persistence: Chrome localStorage under key 'cut90_planb_v1'
+     */
+    const STORAGE_KEY = 'cut90_planb_v1';
+    const START_DATE_STR = '2026-12-14'; // Day 1: Monday, Dec 14, 2026
+    const TOTAL_DAYS = 90;
+
+    // Default Plan B Baseline Settings
+    const DEFAULT_SETTINGS = {
+      startDate: START_DATE_STR,
+      totalDays: TOTAL_DAYS,
+      startWeight: 101.0,
+      targetWeight: 85.0,
+      calories: 1700,
+      protein: 175,
+      carbs: 135,
+      fats: 55,
+      steps: 10000,
+      water: 3200,
+      sleepTarget: 7.5
+    };
+
+    // Application State
+    let appState = {
+      settings: { ...DEFAULT_SETTINGS },
+      logs: {} // keyed by 'YYYY-MM-DD'
+    };
+
+    let selectedDateStr = START_DATE_STR;
+    let activeTrendMetric = 'calories';
+
+    // Date Utility Functions (Timezone-safe YYYY-MM-DD arithmetic)
+    function parseDateUTC(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(Date.UTC(y, m - 1, d));
+    }
+
+    function formatDateUTC(dateObj) {
+      const y = dateObj.getUTCFullYear();
+      const m = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(dateStr, offset) {
+      const dt = parseDateUTC(dateStr);
+      dt.setUTCDate(dt.getUTCDate() + offset);
+      return formatDateUTC(dt);
+    }
+
+    function diffDays(startStr, endStr) {
+      const msPerDay = 24 * 60 * 60 * 1000;
+      return Math.round((parseDateUTC(endStr) - parseDateUTC(startStr)) / msPerDay);
+    }
+
+    function formatHumanDate(dateStr, includeYear = false) {
+      const dt = parseDateUTC(dateStr);
+      const opts = { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' };
+      if (includeYear) opts.year = 'numeric';
+      return dt.toLocaleDateString('en-US', opts);
+    }
+
+    function formatShortDate(dateStr) {
+      const dt = parseDateUTC(dateStr);
+      return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    }
+
+    function getEndDateStr() {
+      return addDays(appState.settings.startDate, appState.settings.totalDays - 1);
+    }
+
+    function getTodayLocalStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // Realistic Planned Weight Curve Math
+    // Faster drop in Weeks 1-2 (~23% of total weight loss due to glycogen/water + steep deficit),
+    // followed by a smooth slightly decelerating curve over Days 15-90 down to targetWeight.
+    function buildPlannedCurve() {
+      const startW = Number(appState.settings.startWeight);
+      const targetW = Number(appState.settings.targetWeight);
+      const totalLoss = startW - targetW;
+      const days = appState.settings.totalDays;
+      const curve = [];
+
+      // First 14 days absorb 23.125% of total loss (e.g., 3.7 kg out of 16.0 kg)
+      const phase1Loss = totalLoss * 0.23125;
+      const phase2Loss = totalLoss - phase1Loss;
+
+      for (let i = 0; i < days; i++) {
+        const dayNum = i + 1;
+        const dateStr = addDays(appState.settings.startDate, i);
+        let plannedW = startW;
+
+        if (i === 0) {
+          plannedW = startW;
+        } else if (dayNum <= 14) {
+          // Smooth quadratic ease-out during first 14 days (faster week 1 than week 2)
+          const t = i / 13; // 0 to 1 across days 1..14
+          const eased = 1 - Math.pow(1 - t, 1.35);
+          plannedW = startW - phase1Loss * eased;
+        } else {
+          // Days 15..90: gentle deceleration from (startW - phase1Loss) to targetW
+          const remDays = days - 14;
+          const t2 = (dayNum - 14) / remDays; // 0 to 1
+          const eased2 = 1 - Math.pow(1 - t2, 1.12);
+          plannedW = (startW - phase1Loss) - phase2Loss * eased2;
+        }
+
+        curve.push({
+          dayNum,
+          dateStr,
+          plannedWeight: Number(plannedW.toFixed(2))
+        });
+      }
+      return curve;
+    }
+
+    // Ensure a day log object exists with clean defaults
+    function getDayLog(dateStr) {
+      if (!appState.logs[dateStr]) {
+        appState.logs[dateStr] = {
+          meals: [],
+          workouts: [],
+          steps: 0,
+          water: 0,
+          weight: null,
+          sleepHours: null,
+          habits: {
+            workCutoff: false,
+            sleep11: false,
+            noNapCaffeine: false
+          }
+        };
+      }
+      return appState.logs[dateStr];
+    }
+
+    // Persistence
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState.settings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
+          appState.logs = parsed.logs || {};
+        }
+      } catch (err) {
+        console.error('Failed to read localStorage:', err);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        const statusEl = document.getElementById('saveStatus');
+        statusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      } catch (err) {
+        showToast('Browser storage full or blocked. Export a JSON backup!', 'error');
+      }
+    }
+
+    // Toast Feedback
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : 'bg-slate-900 text-white';
+      el.className = `toast-enter px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold ${colors}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s';
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    // Date Navigation
+    function initDateSelection() {
+      const todayStr = getTodayLocalStr();
+      const endStr = getEndDateStr();
+      if (todayStr >= appState.settings.startDate && todayStr <= endStr) {
+        selectedDateStr = todayStr;
+      } else {
+        selectedDateStr = appState.settings.startDate;
+      }
+      const picker = document.getElementById('datePicker');
+      picker.min = appState.settings.startDate;
+      picker.max = endStr;
+      picker.value = selectedDateStr;
+    }
+
+    function shiftDate(delta) {
+      const candidate = addDays(selectedDateStr, delta);
+      const endStr = getEndDateStr();
+      if (candidate >= appState.settings.startDate && candidate <= endStr) {
+        selectedDateStr = candidate;
+        document.getElementById('datePicker').value = selectedDateStr;
+        renderAll();
+      }
+    }
+
+    function selectDateFromPicker(val) {
+      const endStr = getEndDateStr();
+      if (!val) return;
+      if (val < appState.settings.startDate) selectedDateStr = appState.settings.startDate;
+      else if (val > endStr) selectedDateStr = endStr;
+      else selectedDateStr = val;
+      document.getElementById('datePicker').value = selectedDateStr;
+      renderAll();
+    }
+
+    function jumpToToday() {
+      const todayStr = getTodayLocalStr();
+      const endStr = getEndDateStr();
+      if (todayStr >= appState.settings.startDate && todayStr <= endStr) {
+        selectedDateStr = todayStr;
+      } else {
+        selectedDateStr = appState.settings.startDate;
+        showToast('Showing Day 1 (Dec 14, 2026)');
+      }
+      document.getElementById('datePicker').value = selectedDateStr;
+      renderAll();
+    }
+
+    // Meal Actions
+    function addPresetMeal(windowName, name, calories, protein, carbs, fats) {
+      const log = getDayLog(selectedDateStr);
+      log.meals.push({
+        id: Date.now() + Math.random(),
+        window: windowName,
+        name,
+        calories: Number(calories),
+        protein: Number(protein),
+        carbs: Number(carbs),
+        fats: Number(fats)
+      });
+      saveState();
+      renderAll();
+      showToast(`Added ${name} (${calories} kcal)`);
+    }
+
+    function handleAddMeal(e) {
+      e.preventDefault();
+      const windowName = document.getElementById('mealWindow').value;
+      const name = document.getElementById('mealName').value.trim();
+      const calories = Number(document.getElementById('mealCalories').value);
+      const protein = Number(document.getElementById('mealProtein').value);
+      const carbs = Number(document.getElementById('mealCarbs').value);
+      const fats = Number(document.getElementById('mealFats').value);
+
+      if (!name) return;
+
+      const log = getDayLog(selectedDateStr);
+      log.meals.push({
+        id: Date.now() + Math.random(),
+        window: windowName,
+        name,
+        calories,
+        protein,
+        carbs,
+        fats
+      });
+
+      document.getElementById('mealName').value = '';
+      document.getElementById('mealCalories').value = '';
+      document.getElementById('mealProtein').value = '';
+      document.getElementById('mealCarbs').value = '';
+      document.getElementById('mealFats').value = '';
+
+      saveState();
+      renderAll();
+      showToast(`Logged ${name}`);
+    }
+
+    function deleteMeal(mealId) {
+      const log = getDayLog(selectedDateStr);
+      log.meals = log.meals.filter(m => m.id !== mealId);
+      saveState();
+      renderAll();
+    }
+
+    function clearDayMeals() {
+      const log = getDayLog(selectedDateStr);
+      if (log.meals.length === 0) return;
+      log.meals = [];
+      saveState();
+      renderAll();
+      showToast('Cleared meals for this day');
+    }
+
+    // Weight Actions
+    function saveWeightForSelectedDate() {
+      const val = parseFloat(document.getElementById('weightInput').value);
+      if (isNaN(val) || val < 40 || val > 250) {
+        showToast('Enter a valid weight between 40 and 250 kg', 'error');
+        return;
+      }
+      const log = getDayLog(selectedDateStr);
+      log.weight = Number(val.toFixed(1));
+      saveState();
+      renderAll();
+      showToast(`Saved ${log.weight.toFixed(1)} kg for ${formatShortDate(selectedDateStr)}`);
+    }
+
+    function clearWeightForSelectedDate() {
+      const log = getDayLog(selectedDateStr);
+      log.weight = null;
+      saveState();
+      renderAll();
+    }
+
+    // Workout Actions
+    function quickFillWorkout(name, type, mins, kcal) {
+      const log = getDayLog(selectedDateStr);
+      log.workouts.push({
+        id: Date.now() + Math.random(),
+        name,
+        type,
+        mins,
+        kcal
+      });
+      saveState();
+      renderAll();
+      showToast(`Logged ${name} (${mins} min)`);
+    }
+
+    function handleAddWorkout(e) {
+      e.preventDefault();
+      const name = document.getElementById('workoutName').value.trim();
+      const type = document.getElementById('workoutType').value;
+      const mins = Number(document.getElementById('workoutMins').value);
+      const kcal = Number(document.getElementById('workoutKcal').value);
+      if (!name) return;
+
+      const log = getDayLog(selectedDateStr);
+      log.workouts.push({
+        id: Date.now() + Math.random(),
+        name,
+        type,
+        mins,
+        kcal
+      });
+
+      document.getElementById('workoutName').value = '';
+      document.getElementById('workoutMins').value = '';
+      document.getElementById('workoutKcal').value = '';
+      saveState();
+      renderAll();
+      showToast(`Logged ${name}`);
+    }
+
+    function deleteWorkout(id) {
+      const log = getDayLog(selectedDateStr);
+      log.workouts = log.workouts.filter(w => w.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    // Steps, Hydration, Sleep & Habits
+    function setSteps(val) {
+      const log = getDayLog(selectedDateStr);
+      log.steps = Math.max(0, Math.round(Number(val) || 0));
+      saveState();
+      renderAll();
+    }
+
+    function incrementSteps(delta) {
+      const log = getDayLog(selectedDateStr);
+      log.steps = (log.steps || 0) + delta;
+      saveState();
+      renderAll();
+    }
+
+    function incrementWater(ml) {
+      const log = getDayLog(selectedDateStr);
+      log.water = (log.water || 0) + ml;
+      saveState();
+      renderAll();
+    }
+
+    function resetWater() {
+      const log = getDayLog(selectedDateStr);
+      log.water = 0;
+      saveState();
+      renderAll();
+    }
+
+    function saveSleepHours(val) {
+      const log = getDayLog(selectedDateStr);
+      const parsed = parseFloat(val);
+      log.sleepHours = isNaN(parsed) ? null : Math.max(0, Math.min(20, parsed));
+      saveState();
+      renderAll();
+    }
+
+    function toggleHabit(key, checked) {
+      const log = getDayLog(selectedDateStr);
+      if (!log.habits) log.habits = { workCutoff: false, sleep11: false, noNapCaffeine: false };
+      log.habits[key] = checked;
+      saveState();
+      renderAll();
+    }
+
+    // Helper: Get latest logged weight up to or across the 90-day period
+    function getLatestLoggedWeight(upToDateStr = null) {
+      const dates = Object.keys(appState.logs)
+        .filter(d => appState.logs[d].weight !== null && appState.logs[d].weight !== undefined)
+        .filter(d => !upToDateStr || d <= upToDateStr)
+        .sort();
+      if (dates.length === 0) return null;
+      const lastDate = dates[dates.length - 1];
+      return { dateStr: lastDate, weight: appState.logs[lastDate].weight };
+    }
+
+    // Helper: Weekly workout counts for the week containing selectedDateStr
+    function getWeeklyWorkoutCounts(dateStr) {
+      const dayIdx = diffDays(appState.settings.startDate, dateStr);
+      const weekIdx = Math.floor(dayIdx / 7);
+      const weekStart = addDays(appState.settings.startDate, weekIdx * 7);
+      let strength = 0;
+      let cardio = 0;
+      for (let i = 0; i < 7; i++) {
+        const d = addDays(weekStart, i);
+        const log = appState.logs[d];
+        if (log && log.workouts) {
+          log.workouts.forEach(w => {
+            if (w.type === 'Strength') strength++;
+            else cardio++;
+          });
+        }
+      }
+      return { strength, cardio, total: strength + cardio };
+    }
+
+    // Master Render Pipeline
+    function renderAll() {
+      const curve = buildPlannedCurve();
+      const dayIndex = diffDays(appState.settings.startDate, selectedDateStr);
+      const dayNum = dayIndex + 1;
+      const plannedObj = curve[dayIndex] || curve[0];
+      const log = getDayLog(selectedDateStr);
+      const s = appState.settings;
+
+      // Header Badge & Nav buttons
+      document.getElementById('dayBadge').textContent = `Day ${dayNum} of ${s.totalDays}`;
+      document.getElementById('prevDayBtn').disabled = dayIndex <= 0;
+      document.getElementById('nextDayBtn').disabled = dayIndex >= s.totalDays - 1;
+      document.getElementById('nutritionDateLabel').textContent = formatHumanDate(selectedDateStr, true);
+      document.getElementById('nutritionTargetInline').textContent = `${s.calories.toLocaleString()} kcal (${s.protein}P / ${s.carbs}C / ${s.fats}F)`;
+
+      // Calculate daily nutrition totals
+      const totals = log.meals.reduce((acc, m) => {
+        acc.calories += m.calories;
+        acc.protein += m.protein;
+        acc.carbs += m.carbs;
+        acc.fats += m.fats;
+        return acc;
+      }, { calories: 0, protein: 0, carbs: 0, fats: 0 });
+
+      const exerciseBurned = log.workouts.reduce((sum, w) => sum + (w.kcal || 0), 0);
+
+      // KPI 1: Calories
+      const calRemaining = s.calories - totals.calories;
+      const calPct = Math.min(100, Math.round((totals.calories / s.calories) * 100));
+      const calRemEl = document.getElementById('kpiCalRemaining');
+      const calBarEl = document.getElementById('kpiCalBar');
+      const calBadgeEl = document.getElementById('kpiCalBadge');
+
+      if (calRemaining >= 0) {
+        calRemEl.textContent = calRemaining.toLocaleString();
+        calRemEl.className = 'text-2xl font-extrabold text-slate-900';
+        calBarEl.className = 'h-full bg-emerald-500 rounded-full progress-bar-fill';
+        calBadgeEl.className = 'px-2 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700';
+      } else {
+        calRemEl.textContent = `+${Math.abs(calRemaining).toLocaleString()}`;
+        calRemEl.className = 'text-2xl font-extrabold text-rose-600';
+        calBarEl.className = 'h-full bg-rose-500 rounded-full progress-bar-fill';
+        calBadgeEl.className = 'px-2 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700';
+      }
+      calBarEl.style.width = `${calPct}%`;
+      calBadgeEl.textContent = `${Math.round(totals.calories).toLocaleString()} / ${s.calories.toLocaleString()}`;
+      document.getElementById('kpiCalEaten').textContent = `Eaten: ${Math.round(totals.calories).toLocaleString()} kcal`;
+      document.getElementById('kpiCalBurned').textContent = `Exercise: +${exerciseBurned.toLocaleString()} kcal`;
+
+      // KPI 2: Macros
+      document.getElementById('kpiProteinText').textContent = `${Math.round(totals.protein)} / ${s.protein}g`;
+      document.getElementById('kpiProteinBar').style.width = `${Math.min(100, (totals.protein / s.protein) * 100)}%`;
+
+      document.getElementById('kpiCarbsText').textContent = `${Math.round(totals.carbs)} / ${s.carbs}g`;
+      document.getElementById('kpiCarbsBar').style.width = `${Math.min(100, (totals.carbs / s.carbs) * 100)}%`;
+
+      document.getElementById('kpiFatsText').textContent = `${Math.round(totals.fats)} / ${s.fats}g`;
+      document.getElementById('kpiFatsBar').style.width = `${Math.min(100, (totals.fats / s.fats) * 100)}%`;
+
+      // KPI 3: Weight vs Plan
+      const latestW = getLatestLoggedWeight(selectedDateStr) || getLatestLoggedWeight();
+      const currentW = latestW ? latestW.weight : s.startWeight;
+      const plannedW = plannedObj.plannedWeight;
+      const diffFromPlan = Number((currentW - plannedW).toFixed(1));
+      const totalLost = Number((s.startWeight - currentW).toFixed(1));
+      const goalLoss = Number((s.startWeight - s.targetWeight).toFixed(1));
+
+      document.getElementById('kpiCurrentWeight').textContent = currentW.toFixed(1);
+      document.getElementById('kpiSelectedDateShort').textContent = formatShortDate(selectedDateStr);
+      document.getElementById('kpiPlannedWeight').textContent = `${plannedW.toFixed(1)} kg`;
+      document.getElementById('kpiTotalLost').textContent = `${totalLost >= 0 ? totalLost.toFixed(1) : '0.0'} kg / ${goalLoss.toFixed(1)} kg`;
+
+      const deltaBadge = document.getElementById('kpiWeightDeltaBadge');
+      if (!latestW) {
+        deltaBadge.textContent = 'Start Baseline';
+        deltaBadge.className = 'px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600';
+      } else if (diffFromPlan <= 0) {
+        deltaBadge.textContent = `${Math.abs(diffFromPlan).toFixed(1)} kg ahead`;
+        deltaBadge.className = 'px-2 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700';
+      } else {
+        deltaBadge.textContent = `+${diffFromPlan.toFixed(1)} kg vs plan`;
+        deltaBadge.className = 'px-2 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700';
+      }
+
+      // KPI 4: Adherence & Weekly Workouts
+      const wkCounts = getWeeklyWorkoutCounts(selectedDateStr);
+      document.getElementById('kpiWeeklyWorkoutsBadge').textContent = `${wkCounts.total}/5 Workouts`;
+      document.getElementById('weeklyWorkoutSummary').textContent = `${wkCounts.strength} Strength • ${wkCounts.cardio} Cardio`;
+
+      const habitsDone = [log.habits?.workCutoff, log.habits?.sleep11, log.habits?.noNapCaffeine].filter(Boolean).length;
+      document.getElementById('kpiTodayHabits').textContent = `${habitsDone} / 3 habits`;
+
+      // Calculate adherence across logged days
+      let loggedDaysCount = 0;
+      let onTargetDaysCount = 0;
+      for (let i = 0; i < s.totalDays; i++) {
+        const dStr = addDays(s.startDate, i);
+        const dLog = appState.logs[dStr];
+        if (!dLog) continue;
+        const dKcal = (dLog.meals || []).reduce((sum, m) => sum + m.calories, 0);
+        const hasActivity = dKcal > 0 || (dLog.workouts && dLog.workouts.length > 0) || dLog.weight !== null || dLog.steps > 0;
+        if (hasActivity) {
+          loggedDaysCount++;
+          if (dKcal > 0 && dKcal <= s.calories + 100) {
+            onTargetDaysCount++;
+          }
+        }
+      }
+      const adherencePct = loggedDaysCount > 0 ? Math.round((onTargetDaysCount / loggedDaysCount) * 100) : 0;
+      document.getElementById('kpiAdherencePct').textContent = `${adherencePct}%`;
+      document.getElementById('kpiDaysLogged').textContent = `${loggedDaysCount} / ${s.totalDays} days`;
+
+      // Render Meals List
+      renderMealsList(log.meals);
+
+      // Render Weight Input
+      document.getElementById('plannedWeightPill').textContent = `Plan: ${plannedW.toFixed(1)} kg`;
+      const weightInput = document.getElementById('weightInput');
+      const clearWeightBtn = document.getElementById('clearWeightBtn');
+      if (log.weight !== null && log.weight !== undefined) {
+        weightInput.value = log.weight;
+        clearWeightBtn.classList.remove('hidden');
+      } else {
+        weightInput.value = '';
+        clearWeightBtn.classList.add('hidden');
+      }
+
+      // Render Workouts List
+      renderWorkoutsList(log.workouts);
+
+      // Render Steps & Water
+      document.getElementById('stepsInput').value = log.steps || '';
+      document.getElementById('stepsLabel').textContent = `${(log.steps || 0).toLocaleString()} / ${s.steps.toLocaleString()}`;
+      document.getElementById('stepsBar').style.width = `${Math.min(100, ((log.steps || 0) / s.steps) * 100)}%`;
+
+      document.getElementById('waterLabel').textContent = `${(log.water || 0).toLocaleString()} / ${s.water.toLocaleString()} ml`;
+      document.getElementById('waterBar').style.width = `${Math.min(100, ((log.water || 0) / s.water) * 100)}%`;
+
+      // Render Sleep & Habits
+      document.getElementById('sleepHoursInput').value = log.sleepHours !== null && log.sleepHours !== undefined ? log.sleepHours : '';
+      document.getElementById('habitWorkCutoff').checked = Boolean(log.habits?.workCutoff);
+      document.getElementById('habitSleep11').checked = Boolean(log.habits?.sleep11);
+      document.getElementById('habitNoNapCaffeine').checked = Boolean(log.habits?.noNapCaffeine);
+
+      // Render Charts, Heatmap & Weekly Table
+      renderWeightChart(curve);
+      renderTrendChart();
+      renderHeatmap();
+      renderWeeklySummaryTable(curve);
+    }
+
+    function renderMealsList(meals) {
+      const container = document.getElementById('mealListContainer');
+      document.getElementById('mealCountLabel').textContent = `${meals.length} item${meals.length === 1 ? '' : 's'}`;
+
+      if (meals.length === 0) {
+        container.innerHTML = `
+          <div class="p-6 text-center text-xs text-slate-400">
+            No meals logged for ${formatShortDate(selectedDateStr)} yet. Use a 1-tap preset above or add a custom meal.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = meals.map(m => `
+        <div class="flex items-center justify-between px-3.5 py-2.5 bg-white hover:bg-slate-50 transition">
+          <div class="min-w-0 pr-2">
+            <div class="flex items-center gap-2">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600">${escapeHtml(m.window)}</span>
+              <span class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(m.name)}</span>
+            </div>
+            <div class="mt-0.5 flex items-center gap-2.5 text-[11px] text-slate-500">
+              <span class="font-bold text-slate-700">${m.calories} kcal</span>
+              <span class="text-blue-600 font-medium">${m.protein}g P</span>
+              <span class="text-amber-600 font-medium">${m.carbs}g C</span>
+              <span class="text-rose-600 font-medium">${m.fats}g F</span>
+            </div>
+          </div>
+          <button onclick="deleteMeal(${m.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Remove item">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderWorkoutsList(workouts) {
+      const container = document.getElementById('workoutListContainer');
+      if (!workouts || workouts.length === 0) {
+        container.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-2">No workouts logged today.</p>`;
+        return;
+      }
+      container.innerHTML = workouts.map(w => {
+        const badgeColor = w.type === 'Strength' ? 'bg-blue-50 text-blue-700' : 'bg-emerald-50 text-emerald-700';
+        return `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/70">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${badgeColor}">${escapeHtml(w.type)}</span>
+              <span class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(w.name)}</span>
+              <span class="text-[11px] text-slate-500">• ${w.mins}m (${w.kcal} kcal)</span>
+            </div>
+            <button onclick="deleteWorkout(${w.id})" class="text-slate-400 hover:text-rose-600 text-xs px-1.5">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Interactive SVG Chart 1: 90-Day Weight Trajectory
+    function renderWeightChart(curve) {
+      const wrapper = document.getElementById('weightChartWrapper');
+      const W = 680;
+      const H = 240;
+      const padL = 44;
+      const padR = 16;
+      const padT = 16;
+      const padB = 28;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      // Gather actual points
+      const actualPoints = [];
+      curve.forEach((pt, idx) => {
+        const log = appState.logs[pt.dateStr];
+        if (log && log.weight !== null && log.weight !== undefined) {
+          actualPoints.push({ idx, dateStr: pt.dateStr, weight: log.weight, planned: pt.plannedWeight });
+        }
+      });
+
+      const allWeights = [
+        ...curve.map(c => c.plannedWeight),
+        ...actualPoints.map(a => a.weight)
+      ];
+      const minW = Math.floor(Math.min(...allWeights) - 1);
+      const maxW = Math.ceil(Math.max(...allWeights) + 1);
+      const rangeW = Math.max(1, maxW - minW);
+
+      const getX = idx => padL + (idx / (curve.length - 1)) * plotW;
+      const getY = val => padT + ((maxW - val) / rangeW) * plotH;
+
+      // Planned path
+      const plannedPath = curve.map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${getX(idx).toFixed(1)} ${getY(pt.plannedWeight).toFixed(1)}`).join(' ');
+
+      // Actual path
+      const actualPath = actualPoints.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${getX(pt.idx).toFixed(1)} ${getY(pt.weight).toFixed(1)}`).join(' ');
+
+      // Grid lines (5 horizontal ticks)
+      let gridSvg = '';
+      for (let t = 0; t <= 4; t++) {
+        const val = minW + (rangeW * t) / 4;
+        const y = getY(val);
+        gridSvg += `
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E2E8F0" stroke-width="1" />
+          <text x="${padL - 8}" y="${y + 3.5}" text-anchor="end" fill="#64748B" font-size="10" font-weight="500">${val.toFixed(0)}kg</text>
+        `;
+      }
+
+      // X-axis labels (Day 1, Day 30, Day 60, Day 90)
+      const xTicks = [0, 29, 59, curve.length - 1];
+      let xAxisSvg = '';
+      xTicks.forEach(idx => {
+        if (!curve[idx]) return;
+        const x = getX(idx);
+        xAxisSvg += `
+          <text x="${x}" y="${H - 6}" text-anchor="middle" fill="#64748B" font-size="10" font-weight="500">${formatShortDate(curve[idx].dateStr)}</text>
+        `;
+      });
+
+      // Selected date vertical marker
+      const selIdx = Math.max(0, Math.min(curve.length - 1, diffDays(appState.settings.startDate, selectedDateStr)));
+      const selX = getX(selIdx);
+
+      // Actual dots
+      const dotsSvg = actualPoints.map(pt => {
+        const cx = getX(pt.idx);
+        const cy = getY(pt.weight);
+        return `
+          <circle cx="${cx}" cy="${cy}" r="3.8" fill="#10B981" stroke="#FFFFFF" stroke-width="1.5">
+            <title>${formatShortDate(pt.dateStr)}: ${pt.weight.toFixed(1)} kg (Plan: ${pt.planned.toFixed(1)} kg)</title>
+          </circle>
+        `;
+      }).join('');
+
+      wrapper.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-full overflow-visible">
+          ${gridSvg}
+          ${xAxisSvg}
+          <line x1="${selX}" y1="${padT}" x2="${selX}" y2="${H - padB}" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="3 3" />
+          <path d="${plannedPath}" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 4" />
+          ${actualPoints.length > 1 ? `<path d="${actualPath}" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+          ${dotsSvg}
+        </svg>
+      `;
+    }
+
+    // Interactive SVG Chart 2: 14-Day Rolling Metric
+    function switchTrendMetric(metric) {
+      activeTrendMetric = metric;
+      ['calories', 'protein', 'steps', 'sleep'].forEach(m => {
+        const btn = document.getElementById(`trendBtn${m.charAt(0).toUpperCase() + m.slice(1)}`);
+        if (m === metric) {
+          btn.className = 'px-2.5 py-1 rounded-lg tab-active transition';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
+        }
+      });
+
+      const subtitles = {
+        calories: `Daily logged calories vs. ${appState.settings.calories} kcal target`,
+        protein: `Daily protein intake vs. ${appState.settings.protein}g target`,
+        steps: `Daily steps vs. ${appState.settings.steps.toLocaleString()} target`,
+        sleep: `Nightly sleep hours vs. ${appState.settings.sleepTarget}h target`
+      };
+      document.getElementById('trendChartSubtitle').textContent = subtitles[metric];
+      renderTrendChart();
+    }
+
+    function renderTrendChart() {
+      const wrapper = document.getElementById('trendChartWrapper');
+      const s = appState.settings;
+
+      // Determine 14-day window ending on selectedDateStr (clamped to startDate..startDate+13)
+      const selIdx = diffDays(s.startDate, selectedDateStr);
+      const endIdx = Math.max(13, selIdx);
+      const startIdx = Math.max(0, endIdx - 13);
+
+      const daysData = [];
+      for (let i = startIdx; i <= endIdx; i++) {
+        const dStr = addDays(s.startDate, i);
+        const log = appState.logs[dStr] || {};
+        let val = 0;
+        if (activeTrendMetric === 'calories') {
+          val = (log.meals || []).reduce((sum, m) => sum + m.calories, 0);
+        } else if (activeTrendMetric === 'protein') {
+          val = (log.meals || []).reduce((sum, m) => sum + m.protein, 0);
+        } else if (activeTrendMetric === 'steps') {
+          val = log.steps || 0;
+        } else if (activeTrendMetric === 'sleep') {
+          val = log.sleepHours || 0;
+        }
+        daysData.push({ dateStr: dStr, val, isSelected: dStr === selectedDateStr });
+      }
+
+      const targetMap = {
+        calories: s.calories,
+        protein: s.protein,
+        steps: s.steps,
+        sleep: s.sleepTarget
+      };
+      const targetVal = targetMap[activeTrendMetric];
+      const maxVal = Math.max(targetVal * 1.25, ...daysData.map(d => d.val * 1.1), 10);
+
+      const W = 460;
+      const H = 240;
+      const padL = 42;
+      const padR = 12;
+      const padT = 16;
+      const padB = 28;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const getY = v => padT + ((maxVal - v) / maxVal) * plotH;
+      const barSlot = plotW / daysData.length;
+      const barW = Math.max(8, barSlot * 0.62);
+
+      // Target line
+      const targetY = getY(targetVal);
+
+      const barsSvg = daysData.map((d, idx) => {
+        const x = padL + idx * barSlot + (barSlot - barW) / 2;
+        const y = getY(d.val);
+        const h = Math.max(0, (H - padB) - y);
+
+        let fill = '#CBD5E1';
+        if (d.val > 0) {
+          if (activeTrendMetric === 'calories') {
+            fill = d.val <= targetVal + 80 ? '#10B981' : '#F59E0B';
+          } else {
+            fill = d.val >= targetVal * 0.9 ? '#2563EB' : '#60A5FA';
+          }
+        }
+        const strokeAttr = d.isSelected ? 'stroke="#0F172A" stroke-width="1.5"' : '';
+        const showLabel = idx % 2 === 0 || idx === daysData.length - 1;
+
+        return `
+          <g class="cursor-pointer" onclick="selectDateFromPicker('${d.dateStr}')">
+            <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="3" fill="${fill}" ${strokeAttr}>
+              <title>${formatShortDate(d.dateStr)}: ${d.val.toLocaleString()}</title>
+            </rect>
+            ${showLabel ? `<text x="${x + barW / 2}" y="${H - 6}" text-anchor="middle" fill="#64748B" font-size="9" font-weight="500">${formatShortDate(d.dateStr).replace(' ', '')}</text>` : ''}
+          </g>
+        `;
+      }).join('');
+
+      wrapper.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-full overflow-visible">
+          <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="#F1F5F9" stroke-width="1" />
+          <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#CBD5E1" stroke-width="1" />
+          <line x1="${padL}" y1="${targetY}" x2="${W - padR}" y2="${targetY}" stroke="#E11D48" stroke-width="1.5" stroke-dasharray="4 3" />
+          <text x="${padL - 6}" y="${targetY + 3}" text-anchor="end" fill="#E11D48" font-size="9" font-weight="700">${targetVal >= 1000 ? (targetVal / 1000).toFixed(1) + 'k' : targetVal}</text>
+          ${barsSvg}
+        </svg>
+      `;
+    }
+
+    // 90-Day Heatmap Grid
+    function renderHeatmap() {
+      const container = document.getElementById('heatmapGrid');
+      const s = appState.settings;
+      let html = '';
+
+      for (let i = 0; i < s.totalDays; i++) {
+        const dStr = addDays(s.startDate, i);
+        const log = appState.logs[dStr];
+        const isSelected = dStr === selectedDateStr;
+        let bgClass = 'bg-slate-100 text-slate-400 border border-slate-200/80 hover:border-slate-400';
+
+        if (log) {
+          const kcal = (log.meals || []).reduce((sum, m) => sum + m.calories, 0);
+          const hasWorkout = log.workouts && log.workouts.length > 0;
+          if (kcal > 0 && kcal <= s.calories + 100) {
+            bgClass = 'bg-emerald-500 text-white font-bold shadow-2xs';
+          } else if (kcal > s.calories + 100) {
+            bgClass = 'bg-amber-400 text-slate-900 font-bold';
+          } else if (hasWorkout || log.weight !== null || log.steps > 0) {
+            bgClass = 'bg-blue-400 text-white font-semibold';
+          }
+        }
+
+        const ringClass = isSelected ? 'ring-2 ring-offset-1 ring-slate-900 scale-105' : '';
+        html += `
+          <button
+            type="button"
+            onclick="selectDateFromPicker('${dStr}')"
+            title="Day ${i + 1} (${formatHumanDate(dStr)})"
+            class="aspect-square rounded-md text-[10px] flex items-center justify-center transition ${bgClass} ${ringClass}">
+            ${i + 1}
+          </button>
+        `;
+      }
+      container.innerHTML = html;
+    }
+
+    // Weekly Weight Summary Table
+    function renderWeeklySummaryTable(curve) {
+      const tbody = document.getElementById('weeklySummaryBody');
+      const totalWeeks = Math.ceil(curve.length / 7);
+      let rows = '';
+
+      for (let w = 0; w < totalWeeks; w++) {
+        const startIdx = w * 7;
+        const endIdx = Math.min(curve.length - 1, startIdx + 6);
+        const startStr = curve[startIdx].dateStr;
+        const endStr = curve[endIdx].dateStr;
+        const plannedEndWeight = curve[endIdx].plannedWeight;
+
+        const weights = [];
+        for (let i = startIdx; i <= endIdx; i++) {
+          const dLog = appState.logs[curve[i].dateStr];
+          if (dLog && dLog.weight !== null && dLog.weight !== undefined) {
+            weights.push(dLog.weight);
+          }
+        }
+
+        const avgWeight = weights.length > 0
+          ? (weights.reduce((a, b) => a + b, 0) / weights.length)
+          : null;
+
+        let varianceHtml = '<span class="text-slate-300">—</span>';
+        if (avgWeight !== null) {
+          const diff = Number((avgWeight - plannedEndWeight).toFixed(1));
+          if (diff <= 0) {
+            varianceHtml = `<span class="text-emerald-600 font-semibold">${diff.toFixed(1)} kg</span>`;
+          } else {
+            varianceHtml = `<span class="text-amber-600 font-semibold">+${diff.toFixed(1)} kg</span>`;
+          }
+        }
+
+        rows += `
+          <tr class="hover:bg-slate-50 cursor-pointer" onclick="selectDateFromPicker('${startStr}')">
+            <td class="px-3 py-2 font-bold text-slate-800">Wk ${w + 1}</td>
+            <td class="px-3 py-2 text-slate-500">${formatShortDate(startStr)} – ${formatShortDate(endStr)}</td>
+            <td class="px-3 py-2 text-right font-medium text-slate-700">${plannedEndWeight.toFixed(1)} kg</td>
+            <td class="px-3 py-2 text-right font-bold text-slate-900">${avgWeight !== null ? avgWeight.toFixed(1) + ' kg' : '<span class="text-slate-300 font-normal">No log</span>'}</td>
+            <td class="px-3 py-2 text-right">${varianceHtml}</td>
+          </tr>
+        `;
+      }
+      tbody.innerHTML = rows;
+    }
+
+    // Settings Modal & Data Backup / Import
+    function openSettingsModal() {
+      const s = appState.settings;
+      document.getElementById('setStartWeight').value = s.startWeight;
+      document.getElementById('setTargetWeight').value = s.targetWeight;
+      document.getElementById('setCalories').value = s.calories;
+      document.getElementById('setProtein').value = s.protein;
+      document.getElementById('setCarbs').value = s.carbs;
+      document.getElementById('setFats').value = s.fats;
+      document.getElementById('setSteps').value = s.steps;
+      document.getElementById('setWater').value = s.water;
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function saveSettings(e) {
+      e.preventDefault();
+      appState.settings.startWeight = parseFloat(document.getElementById('setStartWeight').value) || 101.0;
+      appState.settings.targetWeight = parseFloat(document.getElementById('setTargetWeight').value) || 85.0;
+      appState.settings.calories = parseInt(document.getElementById('setCalories').value, 10) || 1700;
+      appState.settings.protein = parseInt(document.getElementById('setProtein').value, 10) || 175;
+      appState.settings.carbs = parseInt(document.getElementById('setCarbs').value, 10) || 135;
+      appState.settings.fats = parseInt(document.getElementById('setFats').value, 10) || 55;
+      appState.settings.steps = parseInt(document.getElementById('setSteps').value, 10) || 10000;
+      appState.settings.water = parseInt(document.getElementById('setWater').value, 10) || 3200;
+
+      saveState();
+      closeSettingsModal();
+      renderAll();
+      showToast('Updated Plan B targets');
+    }
+
+    function exportJSON() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        app: 'Cut90_PlanB',
+        data: appState
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cut90-planb-backup-${getTodayLocalStr()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded JSON backup');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const importedState = parsed.data ? parsed.data : parsed;
+          if (!importedState.settings || !importedState.logs) {
+            throw new Error('Invalid backup structure');
+          }
+          appState.settings = { ...DEFAULT_SETTINGS, ...importedState.settings };
+          appState.logs = importedState.logs;
+          saveState();
+          initDateSelection();
+          closeSettingsModal();
+          renderAll();
+          showToast('Backup restored successfully');
+        } catch (err) {
+          showToast('Invalid JSON backup file', 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // Load 14-Day Demo Data so user can inspect charts & heatmap immediately
+    function loadSampleDemoData() {
+      const curve = buildPlannedCurve();
+      for (let i = 0; i < 14; i++) {
+        const dStr = curve[i].dateStr;
+        const plannedW = curve[i].plannedWeight;
+        const jitter = ((i % 3) - 1) * 0.15;
+        appState.logs[dStr] = {
+          meals: [
+            { id: i * 10 + 1, window: 'Breakfast', name: 'Eggs & Sourdough Breakfast', calories: 450, protein: 45, carbs: 30, fats: 16 },
+            { id: i * 10 + 2, window: 'Lunch', name: 'Chicken, Rice & Salad', calories: 550, protein: 50, carbs: 48, fats: 14 },
+            { id: i * 10 + 3, window: 'Afternoon Anchor', name: 'Whey Shake & Apple', calories: 210, protein: 26, carbs: 22, fats: 2 },
+            { id: i * 10 + 4, window: 'Dinner', name: 'Grilled Fish & Veggies', calories: i === 5 ? 680 : 485, protein: 54, carbs: 32, fats: 15 }
+          ],
+          workouts: i % 2 === 0
+            ? [{ id: i * 100 + 1, name: i % 4 === 0 ? 'Upper Body Strength' : 'Lower Body Strength', type: 'Strength', mins: 45, kcal: 260 }]
+            : (i % 3 === 0 ? [{ id: i * 100 + 2, name: 'Zone 2 Cardio', type: 'Cardio', mins: 30, kcal: 240 }] : []),
+          steps: 8800 + (i % 4) * 750,
+          water: 3000 + (i % 3) * 250,
+          weight: i % 2 === 0 ? Number((plannedW + jitter).toFixed(1)) : null,
+          sleepHours: 7.0 + (i % 3) * 0.5,
+          habits: {
+            workCutoff: i !== 5,
+            sleep11: i !== 5 && i !== 10,
+            noNapCaffeine: true
+          }
+        };
+      }
+      saveState();
+      closeSettingsModal();
+      renderAll();
+      showToast('Loaded 14 days of Plan B sample logs');
+    }
+
+    function resetAllData() {
+      appState = {
+        settings: { ...DEFAULT_SETTINGS },
+        logs: {}
+      };
+      saveState();
+      initDateSelection();
+      closeSettingsModal();
+      renderAll();
+      showToast('All logs cleared. Ready for Day 1!');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      initDateSelection();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
