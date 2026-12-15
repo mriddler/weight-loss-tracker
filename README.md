@@ -16,6 +16,8 @@ A static, single-page tracker hosted on GitHub Pages. No build step, no server.
 | `food.js` | Food search (Open Food Facts) |
 | `charts.js` | SVG charts and heatmap |
 | `sync.js` | Optional Google Sheets sync |
+| `insights.js` | Built-in rule-based insights and next steps (runs on-device) |
+| `ai.js` | “Ask AI Coach”: builds a data summary and opens Claude / ChatGPT / Gemini |
 | `Code.gs` | Apps Script that users paste into their own Google Sheet |
 
 ## Data

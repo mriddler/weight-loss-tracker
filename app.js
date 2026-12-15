@@ -13,6 +13,8 @@ import { evaluateMilestones, currentStreak } from './milestones.js';
 import { searchFoods, scaleFood } from './food.js';
 import { renderWeightChart, renderTrendChart, renderHeatmap } from './charts.js';
 import * as sync from './sync.js';
+import { generateInsights } from './insights.js';
+import { AI_PRESETS, AI_PROVIDERS, buildPrompt, buildPromptForUrl, openInAI, copyText } from './ai.js';
 
 const $ = id => document.getElementById(id);
 const THEME_KEY = 'cut90_theme';
@@ -24,6 +26,11 @@ let openFoodIdx = -1;
 let foodSearchSeq = 0;
 let lastMilestones = [];
 let scriptText = null;
+let insightsExpanded = false;
+let lastInsights = [];
+let lastAiCtx = null;
+let aiPreset = 'weekly';
+const INSIGHTS_COLLAPSED = 4;
 
 // ---------- helpers ----------
 
@@ -489,7 +496,13 @@ function renderAll() {
   $('kpiSelectedDateShort').textContent = formatShortDate(selectedDateStr);
   $('kpiPlannedWeight').textContent = `${plannedW.toFixed(1)} kg`;
 
-  renderForecast(computeForecast(weighIns, trendPts, s, getEndDateStr()));
+  const forecast = computeForecast(weighIns, trendPts, s, getEndDateStr());
+  renderForecast(forecast);
+
+  const todayStr = getTodayLocalStr();
+  lastInsights = generateInsights({ state, refDate: selectedDateStr, todayStr, curve, weighIns, trendPts, hour: new Date().getHours() });
+  lastAiCtx = { state, refDate: selectedDateStr, todayStr, trendPts, forecast };
+  renderInsights();
 
   // Adherence, streak & workouts
   const wk = getWeeklyWorkoutCounts(selectedDateStr);
@@ -742,6 +755,138 @@ function announceMilestones({ silent = false } = {}) {
   if (silent || firstRun || !fresh.length) return;
   if (fresh.length <= 2) fresh.forEach(m => showToast(`🏅 Milestone unlocked: ${m.title}`));
   else showToast(`🏅 ${fresh.length} milestones unlocked!`);
+}
+
+// ---------- insights ----------
+
+const SEVERITY_STYLE = {
+  alert: { box: 'border-rose-200 bg-rose-50', chip: 'bg-rose-100 text-rose-700', label: 'Fix now' },
+  warn: { box: 'border-amber-200 bg-amber-50', chip: 'bg-amber-100 text-amber-800', label: 'Improve' },
+  tip: { box: 'border-blue-200 bg-blue-50', chip: 'bg-blue-100 text-blue-700', label: 'Tip' },
+  win: { box: 'border-emerald-200 bg-emerald-50', chip: 'bg-emerald-100 text-emerald-700', label: 'Win' }
+};
+
+function visibleInsights() {
+  if (insightsExpanded || lastInsights.length <= INSIGHTS_COLLAPSED) return lastInsights;
+  const top = lastInsights.slice(0, INSIGHTS_COLLAPSED);
+  // Always show at least one win when there is one: progress matters too.
+  if (!top.some(i => i.severity === 'win')) {
+    const win = lastInsights.find(i => i.severity === 'win');
+    if (win) top[top.length - 1] = win;
+  }
+  return top;
+}
+
+function renderInsights() {
+  const list = $('insightsList');
+  $('insightsAsOf').textContent = selectedDateStr === getTodayLocalStr() ? 'today' : formatShortDate(selectedDateStr, true);
+
+  const counts = { alert: 0, warn: 0, tip: 0, win: 0 };
+  lastInsights.forEach(i => { counts[i.severity]++; });
+  $('insightsSummary').innerHTML = ['alert', 'warn', 'tip', 'win']
+    .filter(k => counts[k])
+    .map(k => `<span class="px-2 py-0.5 rounded-lg ${SEVERITY_STYLE[k].chip}">${counts[k]} ${SEVERITY_STYLE[k].label.toLowerCase()}</span>`)
+    .join('');
+
+  if (!lastInsights.length) {
+    list.innerHTML = `<div class="p-4 rounded-xl border border-dashed border-slate-300 text-xs text-slate-500 text-center">All clear: nothing needs attention right now. Keep logging and new insights will appear here.</div>`;
+  } else {
+    list.innerHTML = visibleInsights().map(i => {
+      const st = SEVERITY_STYLE[i.severity];
+      return `
+        <div class="flex gap-3 p-3 rounded-xl border ${st.box}">
+          <div class="text-xl leading-none pt-0.5 shrink-0" aria-hidden="true">${i.icon}</div>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p class="text-xs font-bold text-slate-900">${escapeHtml(i.title)}</p>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${st.chip}">${st.label} · ${escapeHtml(i.category)}</span>
+            </div>
+            <p class="mt-1 text-[11px] leading-relaxed text-slate-600">${escapeHtml(i.detail)}</p>
+            <p class="mt-1.5 text-[11px] leading-relaxed font-semibold text-slate-800"><span class="text-slate-400">What to do →</span> ${escapeHtml(i.action)}</p>
+            ${i.cta ? `<button type="button" data-action="insight-cta" data-target="${escapeHtml(i.cta.target)}" class="mt-2 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold text-slate-700">${escapeHtml(i.cta.label)} →</button>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  const toggle = $('insightsToggle');
+  const hiddenCount = lastInsights.length - INSIGHTS_COLLAPSED;
+  toggle.classList.toggle('hidden', hiddenCount <= 0);
+  toggle.textContent = insightsExpanded ? 'Show fewer' : `Show all ${lastInsights.length} insights`;
+
+  renderAiPresets();
+  if ($('aiPreview').open) renderAiPreview();
+}
+
+function runInsightCta(target) {
+  if (target.startsWith('focus:')) {
+    const el = $(target.slice(6));
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => el.focus({ preventScroll: true }), 350);
+  } else if (target.startsWith('ai:')) {
+    setAiPreset(target.slice(3));
+    $('aiPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+// ---------- Ask AI ----------
+
+function renderAiPresets() {
+  $('aiPresets').innerHTML = Object.entries(AI_PRESETS).map(([key, p]) => `
+    <button type="button" data-action="ai-preset" data-preset="${key}"
+      class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${key === aiPreset ? 'tab-active' : 'bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-700'}">${escapeHtml(p.label)}</button>`).join('');
+  $('aiCustom').classList.toggle('hidden', aiPreset !== 'custom');
+}
+
+function setAiPreset(key) {
+  if (!AI_PRESETS[key]) return;
+  aiPreset = key;
+  renderAiPresets();
+  if (key === 'custom') $('aiCustom').focus();
+  if ($('aiPreview').open) renderAiPreview();
+}
+
+function aiQuestion() {
+  if (aiPreset === 'custom') return $('aiCustom').value.trim();
+  return AI_PRESETS[aiPreset].question;
+}
+
+function aiContext() {
+  return { ...lastAiCtx, insights: lastInsights, question: aiQuestion() };
+}
+
+function renderAiPreview() {
+  $('aiPreviewText').textContent = buildPrompt(aiContext());
+}
+
+function askAI(provider) {
+  if (aiPreset === 'custom' && !aiQuestion()) {
+    showToast('Type your question first', 'error');
+    $('aiCustom').focus();
+    return;
+  }
+  const ctx = aiContext();
+  const full = buildPrompt(ctx);
+  const { text, fits } = buildPromptForUrl(ctx, provider);
+  const p = AI_PROVIDERS[provider];
+  const copied = openInAI(provider, full, text, fits);
+  if (p.prefill && fits) {
+    showToast(`Opened ${p.label} with your summary. Review it and press send.`);
+  } else if (copied) {
+    showToast(`Summary copied. Paste it into ${p.label} (Ctrl/⌘+V) and send.`);
+  } else {
+    showToast('Couldn’t copy automatically. Use “Preview what will be shared” to copy it.', 'error');
+  }
+}
+
+function copyForAI() {
+  if (aiPreset === 'custom' && !aiQuestion()) {
+    showToast('Type your question first', 'error');
+    return;
+  }
+  if (copyText(buildPrompt(aiContext()))) showToast('Summary copied. Paste it into any AI chat.');
+  else showToast('Couldn’t copy automatically. Use “Preview what will be shared”.', 'error');
 }
 
 // ---------- settings, import/export, demo ----------
@@ -997,6 +1142,11 @@ const actions = {
   'food-toggle': el => { const i = Number(el.dataset.idx); openFoodIdx = openFoodIdx === i ? -1 : i; renderFoodResults(); },
   'food-add': el => addFood(Number(el.dataset.idx)),
   'clear-food': () => { foodResults = []; openFoodIdx = -1; $('foodResults').innerHTML = ''; $('foodSearchInput').value = ''; },
+  'insights-toggle': () => { insightsExpanded = !insightsExpanded; renderInsights(); },
+  'insight-cta': el => runInsightCta(el.dataset.target),
+  'ai-preset': el => setAiPreset(el.dataset.preset),
+  'ai-open': el => askAI(el.dataset.provider),
+  'ai-copy': copyForAI,
   demo: loadSampleDemoData,
   reset: resetAllData,
   'copy-script': copyScript,
@@ -1039,6 +1189,8 @@ function wireEvents() {
       addFood(Number(e.target.dataset.idx));
     }
   });
+  $('aiPreview').addEventListener('toggle', () => { if ($('aiPreview').open) renderAiPreview(); });
+  $('aiCustom').addEventListener('input', () => { if ($('aiPreview').open) renderAiPreview(); });
   // Keep the "+ Add to <window>" label in sync with the meal window picker
   $('mealWindow').addEventListener('change', () => { if (foodResults.length) renderFoodResults(); });
 }
