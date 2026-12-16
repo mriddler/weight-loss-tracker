@@ -1,0 +1,7 @@
+# Note: search engines only read robots.txt at the domain root
+# (https://mriddler.github.io/robots.txt). This copy documents the intended
+# rules and can be moved to a mriddler.github.io repo to take effect.
+User-agent: *
+Allow: /
+
+Sitemap: https://mriddler.github.io/weight-loss-tracker/sitemap.xml
