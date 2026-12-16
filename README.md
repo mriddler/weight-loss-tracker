@@ -6,7 +6,7 @@ Plan B is a **free, simple weight loss tracker** that runs in your web browser o
 
 There's no app to install, no account and no subscription.
 
-👉 **Open the tracker: [mriddler.github.io/wl](https://mriddler.github.io/wl/)**
+👉 **Open the tracker: [mriddler.github.io/weight-loss-tracker](https://mriddler.github.io/weight-loss-tracker/)**
 
 ---
 
@@ -62,7 +62,7 @@ Around 40 on-device rules turn your logs into short, readable advice with a conc
 
 ## How to use
 
-1. Open **[the tracker](https://mriddler.github.io/wl/)** on your phone or computer.
+1. Open **[the tracker](https://mriddler.github.io/weight-loss-tracker/)** on your phone or computer.
 2. Open **Targets & Data** (⚙️ on phones) and set your start weight, goal weight and daily targets.
 3. Each morning, log your weight. Through the day, log meals with search, templates or *Copy yesterday*.
 4. Check **Insights & Next Steps**, and use **Ask AI Coach** for a weekly review.
